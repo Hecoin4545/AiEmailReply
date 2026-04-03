@@ -1,0 +1,665 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const encoded = Buffer.from($json.raw).toString('base64');\n\nreturn { encoded };"
+      },
+      "id": "faf3dc6d-9265-4ee2-a64a-aab29dd4a0f3",
+      "name": "Convert raw to base64",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2720,
+        416
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "mode": "markdownToHtml",
+        "markdown": "={{ $json.response }}",
+        "destinationKey": "response",
+        "options": {
+          "simpleLineBreaks": false
+        }
+      },
+      "id": "d89af8de-262d-451a-b7b6-793b05a5ed32",
+      "name": "Convert response to HTML",
+      "type": "n8n-nodes-base.markdown",
+      "position": [
+        2224,
+        448
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "913e9cb1-10de-4637-bf48-40272c7c7fe3",
+              "name": "raw",
+              "type": "string",
+              "value": "=To: {{ $json.to }}\nSubject: {{ $json.subject }}\nContent-Type: text/html; charset=\"utf-8\"\n\n{{ $json.response }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2151733f-46e1-4faf-96d8-37356179dc0d",
+      "name": "Build email raw",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        2528,
+        416
+      ],
+      "typeVersion": 3.3
+    },
+    {
+      "parameters": {
+        "content": "### Create HTML message\nConvert incoming Markdown from OpenAI Assistant into HTML content.",
+        "height": 314.75072291501283,
+        "width": 219.88389496558554
+      },
+      "id": "23640221-990a-42ac-b19e-ddbe1914a281",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2160,
+        320
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Build and encode message\nCreate raw message in RFC standard and encode it into base64 string (please see [Gmail API reference](https://developers.google.com/gmail/api/reference/rest/v1/users.drafts/create) for more details).",
+        "height": 314.75072291501283,
+        "width": 461.3148409669012
+      },
+      "id": "c1234cf8-8392-4201-9389-8e6b67f126cf",
+      "name": "Sticky Note7",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2432,
+        272
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "### Insert reply draft\nAdd reply draft from OpenAI Assistant to specific Gmail thread.",
+        "height": 314.75072291501283,
+        "width": 219.88389496558554
+      },
+      "id": "ba84e4e5-e0c5-4304-857a-8d296082d571",
+      "name": "Sticky Note8",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2960,
+        272
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "limit": 1,
+        "filters": {
+          "labelIds": [
+            "UNREAD"
+          ]
+        }
+      },
+      "id": "31367bd9-6d29-4f00-bc56-e773dea941d5",
+      "name": "Get threads with specific labels",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        1248,
+        224
+      ],
+      "typeVersion": 2.1,
+      "webhookId": "abbb8216-f7ae-40d1-8716-eab8aa9b9b13",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8B7lFNB22eE7lIkk",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "id": "a011c7ca-125d-4f6b-ae8a-4f2615c9010a",
+      "name": "Return last message in thread",
+      "type": "n8n-nodes-base.limit",
+      "position": [
+        1872,
+        176
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "resource": "thread",
+        "operation": "get",
+        "threadId": "={{ $json.id }}",
+        "options": {
+          "returnOnlyMessages": true
+        }
+      },
+      "id": "147aba71-7f24-4c8e-96c8-9071af01d0e0",
+      "name": "Get thread messages",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        1536,
+        144
+      ],
+      "typeVersion": 2.1,
+      "webhookId": "7f99030d-6b48-494c-90f1-d026b66f3647",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8B7lFNB22eE7lIkk",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $node[\"Return last message in thread\"].json.id }}",
+        "emailType": "text",
+        "message": "={{$json.text || $('Message a model1').item.json.content.parts[0].text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3024,
+        400
+      ],
+      "id": "69a59727-9654-494a-8340-73c4ff9ba9a1",
+      "name": "Reply to a message",
+      "webhookId": "5c052b28-f2b3-4314-8aca-5e5b9294908c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8B7lFNB22eE7lIkk",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        304
+      ],
+      "id": "c6004ed8-3355-4e09-94b1-045108f10a6e",
+      "name": "Telegram Trigger",
+      "webhookId": "841cc8a4-9bed-4766-b89d-d0b47b522883",
+      "credentials": {
+        "telegramApi": {
+          "id": "6uz8HcMDqnnhzCUk",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f18a74c7-0825-41ef-ad02-bef5c0032832",
+              "leftValue": "={{ $json.message?.text }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        928,
+        176
+      ],
+      "id": "31be47ae-7ff7-41f2-8f4b-a99920eb22cf",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $node[\"Telegram Trigger\"].json.message.chat.id}}",
+        "text": "Workflow excuted successfully",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3312,
+        384
+      ],
+      "id": "e623c27e-04e9-45c4-95f8-7238576b2e1d",
+      "name": "Send a text message",
+      "webhookId": "13bedaf2-58e2-432c-9458-0d5d32f8bf2b",
+      "credentials": {
+        "telegramApi": {
+          "id": "6uz8HcMDqnnhzCUk",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=Email summary:- {{ $json.content.parts[0].text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2528,
+        -48
+      ],
+      "id": "6e6945e4-ea93-4232-8b85-9035b6321c69",
+      "name": "Send a text message1",
+      "webhookId": "0cb21f22-ecc4-4c1d-8792-e225f4884c21",
+      "credentials": {
+        "telegramApi": {
+          "id": "6uz8HcMDqnnhzCUk",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=If the mail is related to meeting than extract date and time from email and return only in json form{\n\"start\"\n}\n\n\nYou are an ai email assistant \n\nread the email below and generate a professional reply\n{{ $json.snippet }}\n\nreply:"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        608
+      ],
+      "id": "50937fa7-50ff-4f0f-bfb9-ad9fc1cca430",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "WmJpbKpqJcgg3U4l",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Summarize the mail \n{{ $json.snippet }}\n\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        2144,
+        16
+      ],
+      "id": "7670ee83-0df3-4d72-8592-4f8ec8d5e990",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "WmJpbKpqJcgg3U4l",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### Telegram Trigger\nReceives incoming messages from Telegram bot. Triggers the workflow when users send messages to the bot.",
+        "height": 314.75,
+        "width": 219.88
+      },
+      "id": "611f7956-9c0b-45d6-bf6b-ffcfba47ae3e",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Check for /start command\nFilters incoming messages to check if the user sent the /start command to initiate the email processing workflow.",
+        "height": 314.75,
+        "width": 219.88
+      },
+      "id": "e354fc5e-41e5-4f12-a2e2-e8272de1c638",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        864,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Get unread Gmail threads\nRetrieves the most recent unread email thread from Gmail with UNREAD label. Limited to 1 thread for processing.",
+        "height": 379,
+        "width": 220
+      },
+      "id": "c71a326f-6e2c-4f57-b2fc-ef82bed99967",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Get thread messages\nFetches all messages in the selected Gmail thread to access the full conversation context.",
+        "height": 314.75,
+        "width": 219.88
+      },
+      "id": "45cd49d5-9f5d-4baf-86da-d6897ce7da65",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Get last message\nLimits the thread messages to only the most recent message for processing by the AI models.",
+        "height": 314.75,
+        "width": 219.88
+      },
+      "id": "6663c5b5-0d92-42a2-80fd-73ced8e9315f",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1808,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Summarize email (Gemini)\nUses Google Gemini AI to generate a concise summary of the email content for quick review.",
+        "height": 315,
+        "width": 284
+      },
+      "id": "ee0e26e4-e993-4c91-b7d6-3ec17f2b5caf",
+      "name": "Sticky Note9",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        -144
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Send summary to Telegram\nSends the AI-generated email summary back to the user via Telegram message.",
+        "height": 314.75,
+        "width": 219.88
+      },
+      "id": "16ffdeea-df00-4c6d-975a-7628df23e43d",
+      "name": "Sticky Note10",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2464,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Generate reply (Gemini)\nUses Google Gemini AI to generate a professional email reply. Extracts meeting date/time if applicable and creates appropriate response.",
+        "height": 315,
+        "width": 284
+      },
+      "id": "be17d66c-a676-4d9c-8fc0-7de74171580c",
+      "name": "Sticky Note11",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1648,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Send success notification\nSends a confirmation message to Telegram indicating the workflow executed successfully and the email reply was sent.",
+        "height": 347,
+        "width": 220
+      },
+      "id": "0ca8fae1-0971-42d6-a33d-5d1d690c1304",
+      "name": "Sticky Note13",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3248,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "hets8949@gmail.com",
+          "mode": "list",
+          "cachedResultName": "hets8949@gmail.com"
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1728,
+        1296
+      ],
+      "id": "bd481ba0-e64e-493d-98c4-8495b2f5850d",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "1luGbrGhQMdRdCQE",
+          "name": "Google Calendar OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Build email raw": {
+      "main": [
+        [
+          {
+            "node": "Convert raw to base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert raw to base64": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert response to HTML": {
+      "main": [
+        [
+          {
+            "node": "Build email raw",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get threads with specific labels": {
+      "main": [
+        [
+          {
+            "node": "Get thread messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return last message in thread": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get thread messages": {
+      "main": [
+        [
+          {
+            "node": "Return last message in thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get threads with specific labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Convert response to HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fa972f7f-b351-49e2-99e1-9e8210063489",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b92c369d58207e4d71bfa628300f3c0b2efcafceff9e16a90889d49a471fd091"
+  },
+  "id": "knHuc9BNjVW7eSYK",
+  "tags": []
+}
